@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1114"><meta name="description" content="飛騨市の地形を自由に探索できる3D地形ビューア。">
+<title>HIDA TERRAIN — 飛騨市 3D地形ビューア</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="app-shell">
+<header class="topbar"><a class="brand" href="#"><span class="brand-mark"><i></i><i></i><i></i></span><span>HIDA <b>/</b> TERRAIN</span></a><div class="top-meta"><span class="live-dot"></span>3D TERRAIN EXPLORER <b>·</b> GIFU, JAPAN</div><button class="icon-button" id="fullscreenBtn" aria-label="全画面表示" title="全画面表示">⛶</button></header>
+<main class="workspace">
+<section class="viewport" id="viewport"><div id="canvasHost" class="canvas-host"></div><div class="view-vignette"></div>
+<div class="coordinates"><small>REGION</small><strong>飛騨市</strong><span>HIDA CITY · GIFU</span></div><div class="view-tag"><i></i>3D MODEL</div>
+<div class="loading-screen" id="loadingScreen"><div class="loading-mark"><i></i><i></i><i></i></div><strong>地形データを読み込み中</strong><small>LOADING TERRAIN MODEL</small><div class="progress-track"><div id="progressBar"></div></div><span id="loadingPercent">準備中...</span></div>
+<div class="error-screen hidden" id="errorScreen"><strong>モデルを読み込めませんでした</strong><p>GitHub Releaseの3D.glbを確認してください。</p><button class="text-button" onclick="location.reload()">再読み込み ↗</button></div>
+<div class="view-controls"><button class="control-button" id="resetBtn">↺ <span>RESET</span></button><button class="control-button" id="rotateBtn">⟳ <span>AUTO ROTATE</span></button></div><div class="hint">ドラッグで回転 <i></i> スクロールでズーム <i></i> 右ドラッグで移動</div>
+</section>
+<aside class="sidebar"><div class="panel-heading"><div><small>EXPLORE THE LAND</small><h1>飛騨市の地形</h1></div><span>01 / 01</span></div><p class="intro">山々が連なる飛騨市の地形を、自由な視点から探索できます。</p>
+<div class="section-heading">表示レイヤー <small>LAYERS</small></div>
+<div class="layer-list">
+<label class="layer-row"><input type="checkbox" data-layer="terrain" checked><i class="swatch terrain"></i><span>3D地形</span></label>
+<label class="layer-row"><input type="checkbox" data-layer="boundary" checked><i class="swatch boundary"></i><span>行政区域</span></label>
+<label class="layer-row"><input type="checkbox" data-layer="rivers" checked><i class="swatch rivers"></i><span>河川</span></label>
+<label class="layer-row"><input type="checkbox" data-layer="highways" checked><i class="swatch highways"></i><span>国道・主要地方道</span></label>
+<label class="layer-row"><input type="checkbox" data-layer="mainroads" checked><i class="swatch mainroads"></i><span>主要道路</span></label>
+<label class="layer-row"><input type="checkbox" data-layer="roads" checked><i class="swatch roads"></i><span>その他の道路</span></label>
+<label class="layer-row"><input type="checkbox" data-layer="labels" checked><i class="swatch labels"></i><span>地名・地点</span></label>
+<label class="layer-row"><input type="checkbox" data-layer="base" checked><i class="swatch base"></i><span>模型台座・タイトル</span></label>
+</div><div class="layer-actions"><button id="allOnBtn">すべて表示</button><span></span><button id="allOffBtn">すべて非表示</button></div>
+<div class="section-heading">ビュー設定 <small>VIEW</small></div><div class="view-option"><span>地形の自動回転</span><label class="switch"><input type="checkbox" id="autoRotateSwitch"><i></i></label></div><div class="view-option"><span>ワイヤーフレーム</span><label class="switch"><input type="checkbox" id="wireframeSwitch"><i></i></label></div>
+<div class="data-card"><small>MODEL INFORMATION</small><strong>Hida City Digital Terrain</strong><div><span>GLB / 3D</span><span>DEM ELEVATION</span></div></div><footer>HIDA TERRAIN EXPLORER <span>© 2026</span></footer>
+</aside></main></div><script type="module" src="./app.js"></script>
+</body></html>
