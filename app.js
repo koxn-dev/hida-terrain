@@ -120,7 +120,7 @@ async function loadCompressedModel() {
 
   try {
     progressText.textContent = "圧縮モデルを確認中...";
-    const response = await fetch(MODEL_GZIP_URL, { cache: "force-cache" });
+    const response = await fetch(MODEL_GZIP_URL, { cache: "no-cache" });
     if (!response.ok || !response.body) {
       throw new Error("圧縮モデルがまだ公開されていません");
     }
