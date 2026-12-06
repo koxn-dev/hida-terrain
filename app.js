@@ -3,6 +3,7 @@ import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.170.0/exampl
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js";
 
 const MODEL_URL = "https://github.com/koxn-dev/hida-terrain/releases/download/v1.0.0/3D.glb";
+const MODEL_GZIP_URL = "https://github.com/koxn-dev/hida-terrain/releases/download/v1.0.0/3D.glb.gz";
 const host = document.getElementById("canvasHost");
 const loading = document.getElementById("loadingScreen");
 const progressBar = document.getElementById("progressBar");
@@ -13,8 +14,15 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1114);
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100000);
 camera.position.set(1, 1, 1);
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+
+// Limit rendering resolution on phones and lower-powered devices.
+const compactDevice = window.matchMedia("(max-width: 650px)").matches || (navigator.hardwareConcurrency || 8) <= 4;
+const renderer = new THREE.WebGLRenderer({
+  antialias: !compactDevice,
+  alpha: false,
+  powerPreference: "high-performance"
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactDevice ? 1.2 : 1.6));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -69,35 +77,92 @@ function fitCamera(object) {
   initialTarget = center.clone();
 }
 
-const loader = new GLTFLoader();
-loader.load(MODEL_URL, (gltf) => {
+function finishModelLoad(gltf) {
   const root = gltf.scene;
   scene.add(root);
   root.traverse((object) => {
     if (!object.isMesh) return;
-    const ownName = object.name || "";
-    const parentName = object.parent?.name || "";
-    const layer = classify(ownName) || classify(parentName);
+    const layer = classify(object.name || "") || classify(object.parent?.name || "");
     if (layer) layers[layer].push(object);
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     materialEntries.push({ object, materials: materials.filter(Boolean) });
-    if (object.geometry) object.geometry.computeBoundingSphere();
   });
   fitCamera(root);
+  progressBar.style.width = "100%";
+  progressText.textContent = "完了";
   loading.classList.add("hidden");
-}, (event) => {
-  if (event.total > 0) {
-    const percent = Math.min(99, Math.round(event.loaded / event.total * 100));
-    progressBar.style.width = percent + "%";
-    progressText.textContent = percent + "%";
-  } else {
-    progressText.textContent = (event.loaded / 1048576).toFixed(1) + " MB 読み込み済み";
+}
+
+const loader = new GLTFLoader();
+
+function loadOriginalModel() {
+  progressText.textContent = "通常モデルを読み込み中...";
+  loader.load(MODEL_URL, finishModelLoad, (event) => {
+    if (event.total > 0) {
+      const percent = Math.min(99, Math.round(event.loaded / event.total * 100));
+      progressBar.style.width = percent + "%";
+      progressText.textContent = percent + "%";
+    } else {
+      progressText.textContent = (event.loaded / 1048576).toFixed(1) + " MB 読み込み済み";
+    }
+  }, (error) => {
+    console.error("GLB load failed:", error);
+    loading.classList.add("hidden");
+    errorScreen.classList.remove("hidden");
+  });
+}
+
+async function loadCompressedModel() {
+  if (!("DecompressionStream" in window)) {
+    loadOriginalModel();
+    return;
   }
-}, (error) => {
-  console.error("GLB load failed:", error);
-  loading.classList.add("hidden");
-  errorScreen.classList.remove("hidden");
-});
+
+  try {
+    progressText.textContent = "圧縮モデルを確認中...";
+    const response = await fetch(MODEL_GZIP_URL, { cache: "force-cache" });
+    if (!response.ok || !response.body) {
+      throw new Error("圧縮モデルがまだ公開されていません");
+    }
+
+    const total = Number(response.headers.get("content-length")) || 0;
+    let loaded = 0;
+    const progress = new TransformStream({
+      transform(chunk, controller) {
+        loaded += chunk.byteLength;
+        if (total > 0) {
+          const percent = Math.min(72, Math.round((loaded / total) * 72));
+          progressBar.style.width = percent + "%";
+          progressText.textContent = "圧縮データを取得中 " + Math.round((loaded / total) * 100) + "%";
+        }
+        controller.enqueue(chunk);
+      }
+    });
+
+    const decompressedStream = response.body
+      .pipeThrough(progress)
+      .pipeThrough(new DecompressionStream("gzip"));
+
+    progressText.textContent = "3Dデータを展開中...";
+    const modelData = await new Response(decompressedStream).arrayBuffer();
+    progressBar.style.width = "78%";
+    progressText.textContent = "3Dモデルを構築中...";
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    await new Promise((resolve, reject) => {
+      loader.parse(modelData, "", (gltf) => {
+        finishModelLoad(gltf);
+        resolve();
+      }, reject);
+    });
+  } catch (error) {
+    console.warn("Compressed model unavailable; using original GLB:", error);
+    progressBar.style.width = "0%";
+    loadOriginalModel();
+  }
+}
+
+loadCompressedModel();
 
 function resize() {
   const width = host.clientWidth || 1;
